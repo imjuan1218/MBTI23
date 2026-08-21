@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MBTI로 포켓몬 찾기</title>
+  <style>
+    :root {
+      --bg-color: #e0f2fe;
+      --card-bg: #ffffff;
+      --primary-color: #0284c7;
+      --primary-hover: #0369a1;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --accent-bg: #f0f9ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      background-color: var(--card-bg);
+      width: 100%;
+      max-width: 600px;
+      padding: 40px 30px;
+      border-radius: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: var(--primary-color);
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-sub);
+      margin-bottom: 30px;
+    }
+
+    /* MBTI 그리드 레이아웃 */
+    .mbti-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .mbti-btn {
+      background-color: var(--accent-bg);
+      border: 2px solid #bae6fd;
+      color: var(--primary-color);
+      padding: 16px 8px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mbti-btn:hover {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      border-color: var(--primary-color);
+      transform: translateY(-2px);
+    }
+
+    /* 결과 카드 스타일 */
+    .result-card {
+      display: none;
+      animation: fadeIn 0.4s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .pokemon-emoji {
+      font-size: 6rem;
+      margin: 15px 0;
+      line-height: 1;
+    }
+
+    .pokemon-name {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: var(--primary-color);
+      margin-bottom: 8px;
+    }
+
+    .mbti-tag {
+      display: inline-block;
+      background-color: #bae6fd;
+      color: #0369a1;
+      font-weight: bold;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.95rem;
+      margin-bottom: 20px;
+    }
+
+    .reason-box {
+      background-color: var(--accent-bg);
+      padding: 20px;
+      border-radius: 16px;
+      text-align: left;
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: var(--text-main);
+      margin-bottom: 20px;
+      border-left: 4px solid var(--primary-color);
+    }
+
+    .match-box {
+      background-color: #f1f5f9;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 1rem;
+      color: var(--text-sub);
+      margin-bottom: 25px;
+    }
+
+    .match-box strong {
+      color: var(--primary-color);
+    }
+
+    .reset-btn {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      border: none;
+      padding: 14px 32px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .reset-btn:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* 모바일 대응 */
+    @media (max-width: 480px) {
+      .mbti-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      .pokemon-emoji {
+        font-size: 4.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- 선택 화면 -->
+    <div id="selection-screen">
+      <h1>MBTI로 포켓몬 찾기</h1>
+      <p class="subtitle">나의 MBTI 유형을 선택해 보세요!</p>
+      <div class="mbti-grid" id="mbti-grid"></div>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="result-screen" class="result-card">
+      <div class="mbti-tag" id="res-mbti"></div>
+      <div class="pokemon-emoji" id="res-emoji"></div>
+      <div class="pokemon-name" id="res-name"></div>
+      <div class="reason-box" id="res-reason"></div>
+      <div class="match-box" id="res-match"></div>
+      <button class="reset-btn" onclick="resetSelection()">다시 고르기</button>
+    </div>
+  </div>
+
+  <script>
+    // 16가지 MBTI 데이터
+    const pokemonData = {
+      "ISTJ": {
+        name: "거북왕",
+        emoji: "🐢",
+        reason: "책임감이 강하고 규칙을 철저히 지키는 든든한 리더형입니다. 거북왕처럼 묵묵하고 단단하게 자신의 자리를 지키며 주변을 보호해 줍니다.",
+        match: "ESTP"
+      },
+      "ISFJ": {
+        name: "해피너스",
+        emoji: "🥚",
+        reason: "상대방을 배려하고 보살피는 따뜻한 마음을 가지고 있습니다. 해피너스처럼 다정하고 친절하게 남을 도울 때 가장 큰 행복을 느낍니다.",
+        match: "ESFP"
+      },
+      "INFJ": {
+        name: "뮤",
+        emoji: "🐱",
+        reason: "깊은 통찰력과 이상주의적인 성향을 가지고 있습니다. 뮤처럼 신비롭고 조용하지만, 언제나 세상에 긍정적인 영향을 미치고자 합니다.",
+        match: "ENFP"
+      },
+      "INTJ": {
+        name: "뮤츠",
+        emoji: "🧬",
+        reason: "논리적이고 치밀한 전략가입니다. 뮤츠처럼 남들과 다른 높은 지능과 독립적인 사고방식을 갖고 끊임없이 완벽을 추구합니다.",
+        match: "ENTP"
+      },
+      "ISTP": {
+        name: "루카리오",
+        emoji: "🐺",
+        reason: "상황 판단력이 뛰어나고 조용하지만 문제 해결에 강합니다. 루카리오처럼 위기 순간에도 냉정함을 잃지 않고 깔끔하게 일을 처리합니다.",
+        match: "ESTJ"
+      },
+      "ISFP": {
+        name: "메타몽",
+        emoji: "🫠",
+        reason: "유연하고 예술적인 감각을 지녔으며 적응력이 뛰어납니다. 메타몽처럼 주변 상황에 맞춰 유연하게 변하고 평화를 사랑합니다.",
+        match: "ESFJ"
+      },
+      "INFP": {
+        name: "이이브이",
+        emoji: "🦊",
+        reason: "상상력이 풍부하고 무한한 가능성을 품고 있습니다. 이브이처럼 다양한 모습으로 발전할 수 있는 무궁무진한 잠재력을 가졌습니다.",
+        match: "ENFJ"
+      },
+      "INTP": {
+        name: "후딘",
+        emoji: "🥄",
+        reason: "호기심이 많고 지적 탐구를 즐기는 분석가입니다. 후딘처럼 뛰어난 두뇌를 바탕으로 세상의 원리와 복잡한 문제들을 깊이 탐구합니다.",
+        match: "ENTJ"
+      },
+      "ESTP": {
+        name: "피카츄",
+        emoji: "⚡",
+        reason: "에너지가 넘치고 순발력이 뛰어난 스릴 즐기기 선수입니다. 피카츄처럼 언제나 활발하고 행동력이 앞서 주변을 즐겁게 만듭니다.",
+        match: "ISTJ"
+      },
+      "ESFP": {
+        name: "푸린",
+        emoji: "🎤",
+        reason: "어디서나 주목받기 좋아하는 매력 넘치는 분위기 메이커입니다. 푸린처럼 자신의 노래와 매력으로 사방을 들썩이게 만듭니다.",
+        match: "ISFJ"
+      },
+      "ENFP": {
+        name: "파이리",
+        emoji: "🔥",
+        reason: "열정적이고 창의적이며 항상 새로운 일에 흥분합니다. 파이리의 꼬리 불꽃처럼 꺼지지 않는 에너지와 긍정적인 마음으로 도전을 즐깁니다.",
+        match: "INFJ"
+      },
+      "ENTP": {
+        name: "팬텀",
+        emoji: "👻",
+        reason: "독창적인 아이디어가 넘치고 재치 있는 장난꾸러기입니다. 팬텀처럼 기존의 틀을 깨는 새로운 방식으로 사람들을 놀라게 하기 좋아합니다.",
+        match: "INTJ"
+      },
+      "ESTJ": {
+        name: "윈디",
+        emoji: "🦁",
+        reason: "체계적이고 리더십이 있으며 단호한 결단력을 가졌습니다. 윈디처럼 위엄 있고 강인한 면모로 목표를 향해 당당히 나아갑니다.",
+        match: "ISTP"
+      },
+      "ESFJ": {
+        name: "토게피",
+        emoji: "🐣",
+        reason: "사교적이고 따뜻하며 타인과의 관계를 중요하게 여깁니다. 토게피처럼 주변 사람들에게 행운과 행복을 선사하는 긍정의 에너지를 발산합니다.",
+        match: "ISFP"
+      },
+      "ENFJ": {
+        name: "망나뇽",
+        emoji: "🐉",
+        reason: "타인을 잘 이끌고 카리스마와 따뜻함을 동시에 갖췄습니다. 망나뇽처럼 친절하고 든든하게 주변 사람들을 돌보며 나아갈 길을 비춰줍니다.",
+        match: "INFP"
+      },
+      "ENTJ": {
+        name: "리자몽",
+        emoji: "🦖",
+        reason: "야망이 있고 대담하며 승부욕이 강한 리더입니다. 리자몽처럼 거침없는 자신감과 강력한 추진력으로 원하는 목표를 반드시 이뤄냅니다.",
+        match: "INTP"
+      }
+    };
+
+    // 초기화 및 버튼 생성
+    const mbtiGrid = document.getElementById('mbti-grid');
+    const mbtiList = Object.keys(pokemonData);
+
+    mbtiList.forEach(mbti => {
+      const btn = document.createElement('button');
+      btn.className = 'mbti-btn';
+      btn.textContent = mbti;
+      btn.onclick = () => showResult(mbti);
+      mbtiGrid.appendChild(btn);
+    });
+
+    // 결과 표시 함수
+    function showResult(mbti) {
+      const data = pokemonData[mbti];
+      
+      document.getElementById('res-mbti').textContent = mbti;
+      document.getElementById('res-emoji').textContent = data.emoji;
+      document.getElementById('res-name').textContent = data.name;
+      document.getElementById('res-reason').textContent = data.reason;
+      
+      const matchData = pokemonData[data.match];
+      document.getElementById('res-match').innerHTML = 
+        `잘 맞는 궁합 유형: <strong>${data.match} (${matchData.name})</strong>`;
+
+      document.getElementById('selection-screen').style.display = 'none';
+      document.getElementById('result-screen').style.display = 'block';
+    }
+
+    // 다시 고르기 함수
+    function resetSelection() {
+      document.getElementById('result-screen').style.display = 'none';
+      document.getElementById('selection-screen').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
